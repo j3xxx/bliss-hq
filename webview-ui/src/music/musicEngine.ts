@@ -128,12 +128,13 @@ class OfficeRadio {
   async toggle(): Promise<void> {
     if (!this.ac) this.init();
     const ac = this.ac!;
-    if (this.playing) {
+    if (this.playing && ac.state === 'running') {
       this.playing = false;
       this.stopClock();
       await ac.suspend();
     } else {
-      await ac.resume();
+      try { await ac.resume(); } catch { this.playing = false; this.refresh(); return; }
+      if (ac.state !== 'running') { this.playing = false; this.refresh(); return; }
       this.playing = true;
       if (this.nextTime < ac.currentTime) this.nextTime = ac.currentTime + 0.05;
       this.schedule();
@@ -233,6 +234,7 @@ class OfficeRadio {
   private init(): void {
     const ac = new AudioContext();
     this.ac = ac;
+    ac.addEventListener('statechange', () => { if (ac.state !== 'running' && this.playing) { this.playing = false; this.stopClock(); this.refresh(); } });
     this.master = ac.createGain();
     const tone = ac.createBiquadFilter();
     tone.type = 'lowpass';
