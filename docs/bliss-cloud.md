@@ -1,0 +1,5 @@
+# BLISS HQ cloud runtime
+
+Preserve upstream MIT notices and original assets. Build with `docker build -f Dockerfile.bliss -t bliss-hq .`. Initial container intentionally binds loopback and disables terminal access. Run only behind an authenticated HTTPS/WebSocket proxy in the same network namespace; do not expose the raw server, including its read-only view, publicly. Persist `/home/bliss/.pixel-agents` in a volume owned by UID 10001. Configure the proxy hostname with `--allowed-host` only after access controls are verified. No credentials in source or logs.
+
+The upstream runtime supports Claude Code only. Codex integration requires a provider implementing core/src/provider.ts and registration in server/src/providers/index.ts; test real events before enabling execution. Do not map GitHub commits to fabricated live status. Keep user authority and explicit approval for permissions, spending and consequential actions. Initial container is observation-only; no agent CLI or credentials are installed. Build, auth, websocket and mobile tests remain required before release.
