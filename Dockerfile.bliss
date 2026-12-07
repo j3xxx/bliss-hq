@@ -7,4 +7,4 @@ USER bliss
 ENV HOME=/home/bliss
 ENV PORT=8080
 EXPOSE 8080
-CMD ["bash","-c","node dist/cli.js --host 127.0.0.1 --port 3100 --no-terminal & office=$!; node bliss-proxy.cjs & proxy=$!; trap 'kill $office $proxy 2>/dev/null || true' EXIT; wait -n"]
+CMD ["bash","-c","node dist/cli.js --host 127.0.0.1 --port 3100 --allowed-host bliss-office-production.up.railway.app --no-terminal & office=$!; node bliss-proxy.cjs & proxy=$!; trap 'kill $office $proxy 2>/dev/null || true' EXIT; wait -n"]
