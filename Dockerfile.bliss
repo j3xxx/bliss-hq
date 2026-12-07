@@ -1,0 +1,9 @@
+FROM node:22-bookworm
+WORKDIR /app
+COPY . .
+RUN npm ci && npm run package
+RUN useradd --create-home --uid 10001 bliss && mkdir -p /home/bliss/.pixel-agents && chown -R bliss:bliss /home/bliss /app
+USER bliss
+ENV HOME=/home/bliss
+EXPOSE 3100
+CMD ["node","dist/cli.js","--host","127.0.0.1","--port","3100","--no-terminal"]
