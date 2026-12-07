@@ -504,8 +504,9 @@ async function main(): Promise<void> {
     // address; only the consent-bearing toggle needs the token.
     const displayHost =
       args.host === '0.0.0.0' || args.host === '::' || args.host === '' ? '127.0.0.1' : args.host;
+    const ownerQuery = process.env['BLISS_OFFICE'] === '1' ? '' : `?token=${config.token}`;
     console.log(
-      `\n  Pixel Agents server running at http://${displayHost}:${config.port}/?token=${config.token}\n`,
+      `\n  Pixel Agents server running at http://${displayHost}:${config.port}/${ownerQuery}\n`,
     );
 
     // ── Graceful shutdown ──
