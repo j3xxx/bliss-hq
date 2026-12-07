@@ -1,5 +1,6 @@
 const http = require('node:http');
 const net = require('node:net');
+const activityPath = '/api/bliss/activity';
 const crypto = require('node:crypto');
 const secret = process.env.BLISS_ACCESS_PASSWORD;
 if (!secret || secret.length < 24) { console.error('BLISS_ACCESS_PASSWORD must be configured (24+ characters)'); process.exit(1); }
@@ -13,6 +14,29 @@ function login(res,status=200){res.writeHead(status,{'Content-Type':'text/html; 
 const server=http.createServer((req,res)=>{
  if(req.url==='/bliss-login'&&req.method==='POST'){let body='';req.on('data',chunk=>{body+=chunk;if(body.length>8192)req.destroy();});req.on('end',()=>{const password=new URLSearchParams(body).get('password')||'';if(!crypto.timingSafeEqual(crypto.createHash('sha256').update(password).digest(),crypto.createHash('sha256').update(secret).digest()))return login(res,403);res.writeHead(303,{'Location':'/','Set-Cookie':cookieHeader,'Cache-Control':'no-store'});res.end();});return;}
  if(req.url==='/bliss-login'&&req.method==='GET')return login(res);
+ if (req.url === activityPath && req.method === 'POST') {
+   // Only the activity route forwards a bearer header. No browser session or owner
+   // token is used here, and the upstream destination is fixed to loopback.
+   const headers = {};
+   for (const name of ['authorization', 'content-type', 'content-length', 'origin']) {
+     if (req.headers[name] !== undefined) headers[name] = req.headers[name];
+   }
+   const upstream = http.request({
+     hostname: '127.0.0.1', port: 3100, path: activityPath, method: 'POST', headers
+   }, response => {
+     res.writeHead(response.statusCode, { 'Cache-Control': 'no-store' });
+     response.resume();
+     res.end();
+   });
+   upstream.setTimeout(5000, () => upstream.destroy());
+   upstream.on('error', () => {
+     if (!res.headersSent) res.writeHead(502, { 'Cache-Control': 'no-store' });
+     res.end();
+   });
+   res.on('close', () => upstream.destroy());
+   req.pipe(upstream);
+   return;
+ }
  if(!authorized(req)){if(req.method==='GET'&&req.url==='/')return login(res);res.writeHead(401,{'Cache-Control':'no-store'});return res.end('Authentication required');}
  const upstream=http.request({hostname:'127.0.0.1',port:3100,path:req.url,method:req.method,headers:headers(req)},r=>{res.writeHead(r.statusCode,{...r.headers,'cache-control':'no-store',...(basic(req)?{'set-cookie':'__Host-bliss='+session+'; Path=/; Secure; HttpOnly; SameSite=Strict'}:{})});r.pipe(res);});
  upstream.on('error',()=>{if(!res.headersSent)res.writeHead(502);res.end();});req.pipe(upstream);

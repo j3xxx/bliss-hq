@@ -7,6 +7,7 @@ import Fastify from 'fastify';
 import { agentCreatedMessage } from './agentMessages.js';
 import type { AgentRuntime } from './agentRuntime.js';
 import type { AgentStateStore } from './agentStateStore.js';
+import { registerBlissActivity } from './blissActivity.js';
 import type {
   AssetCache,
   ReloadAssetsSideEffect,
@@ -120,6 +121,9 @@ export async function createHttpServer(options: HttpServerOptions): Promise<Http
 
   registerHealthRoute(app);
   registerHookRoute(app, options);
+  if (!options.embedded && process.env['BLISS_OFFICE'] === '1') {
+    registerBlissActivity(app, options.store, options.token);
+  }
   registerUsageRoute(app, options);
   registerWebSocketRoute(app, options, allowedHostnames);
   registerTerminalRoutes(app, {
