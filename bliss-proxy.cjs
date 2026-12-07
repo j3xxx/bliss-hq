@@ -19,6 +19,8 @@ const server=http.createServer((req,res)=>{
 });
 server.on('upgrade',(req,socket,head)=>{
  if(!authorized(req)){socket.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n');return;}
+ const url=new URL(req.url,'http://localhost');
+ if(url.pathname==='/ws'){try{const token=require('node:fs').readFileSync('/home/bliss/.pixel-agents/standalone-token','utf8').trim();if(!/^[A-Za-z0-9-]{16,128}$/.test(token))throw Error('invalid token');url.searchParams.set('token',token);req.url=url.pathname+url.search;}catch{return socket.end('HTTP/1.1 503 Service Unavailable\r\n\r\n');}}
  const upstream=net.connect(3100,'127.0.0.1',()=>{const h=headers(req);upstream.write(req.method+' '+req.url+' HTTP/1.1\r\n'+Object.entries(h).map(([k,v])=>k+': '+v).join('\r\n')+'\r\n\r\n');if(head.length)upstream.write(head);socket.pipe(upstream).pipe(socket);});
  upstream.on('error',()=>socket.destroy());socket.on('error',()=>upstream.destroy());socket.on('close',()=>upstream.destroy());
 });
